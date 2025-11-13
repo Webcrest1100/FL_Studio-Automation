@@ -6,15 +6,20 @@ import win32gui
 import win32con
 import keyboard
 import pyautogui
+import pyperclip
 import re
 import json
-
+import pytesseract
+import pyautogui
+from PIL import Image
 
 PRESETS_DIR = r"D:\Missing Sounds\User\Correct\Correct FXP\Fx"
-OUTPUT_DIR = r"D:\Zenology/"
+OUTPUT_DIR = r"D:\Zenology\Presets"
 FL_PATH = r"C:\Program Files\Image-Line\FL Studio 21\FL64.exe"
 CALIBRATION_FILE = "fl_calibration.json"
 FILE_EXTS = (".fxp", ".nmsv", ".xps")
+pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+region = (450, 150, 600, 400)
 
 
 def default_calibration():
@@ -154,7 +159,40 @@ def find_fl_window():
     return wins[0] if wins else None
 
 
-def render_preset():
+def extract_preset_name(ocr_text):
+    # Look for pattern: number + colon + name
+    match = re.search(r"\b\d+\s*:\s*(.+)", ocr_text)
+    if match:
+        # Return cleaned text
+        name = match.group(1).strip()
+        # Remove garbage characters
+        name = re.sub(r"[^a-zA-Z0-9\s\-\_]", "", name)
+        return name
+    return None
+
+
+def export_preset(preset_name):
+    pyautogui.click(x=18, y=22)
+    time.sleep(0.5)
+    pyautogui.click(x=100, y=271)
+    pyautogui.click(x=323, y=292)
+    pyautogui.click(x=610, y=57)
+    pyperclip.copy(OUTPUT_DIR)
+    keyboard.press_and_release("ctrl+v")
+    time.sleep(0.5)
+    keyboard.press("enter")
+    time.sleep(0.5)
+    pyautogui.click(x=394, y=466)
+    pyperclip.copy(preset_name)
+    keyboard.press_and_release("ctrl+v")
+    time.sleep(0.5)
+    pyautogui.click(x=739, y=560)
+    time.sleep(0.5)
+    pyautogui.click(x=1175, y=863)
+    time.sleep(10)
+
+
+def render_preset(i):
     """
     Render C4, C5, C6 for a single preset_path,
     saving into out_folder.
@@ -180,10 +218,20 @@ def render_preset():
     time.sleep(0.5)
     pyautogui.click(x=1163, y=405)
     time.sleep(14)
+    # Open Zenelogy
     pyautogui.click(x=808, y=479)
     time.sleep(0.5)
-    # Open Zenelogy
-    pyautogui.click(x=743, y=486)
+    # preset selection
+    first_preset_y = 446
+    pyautogui.doubleClick(x=1302, y=first_preset_y + i * 18)
+    time.sleep(0.5)
+    # Extract Preset Name via OCR
+    screenshot = pyautogui.screenshot(region=region)
+    text = pytesseract.image_to_string(screenshot)
+    preset_name = extract_preset_name(text)
+    print("Preset name extracted:", preset_name)
+    time.sleep(0.5)
+    # pyautogui.click(x=743, y=486)
     time.sleep(0.5)
     pyautogui.click(x=1212, y=83)
     time.sleep(0.5)
@@ -214,8 +262,24 @@ def render_preset():
     pyautogui.click(x=572, y=266)
     time.sleep(0.5)
     pyautogui.click(x=773, y=116)
+    time.sleep(0.5)
     pyautogui.click(x=592, y=265)
+    time.sleep(0.5)
     pyautogui.click(x=587, y=531)
+    time.sleep(0.5)
+    pyautogui.click(x=619, y=26)
+    pyautogui.mouseDown(button="left")
+    pyautogui.moveTo(x=627, y=973, duration=0.5)
+    pyautogui.mouseUp(button="left")
+    export_preset(preset_name + "_C4")
+    pyautogui.click(x=758, y=796)
+    time.sleep(0.5)
+    pyautogui.click(x=660, y=531)
+    export_preset(preset_name + "_C5")
+    pyautogui.click(x=686, y=265)
+    time.sleep(0.5)
+    pyautogui.click(x=649, y=533)
+    export_preset(preset_name + "_C6")
 
     # Close FL Studio
     # win32gui.SetForegroundWindow(hwnd)
@@ -250,4 +314,4 @@ if __name__ == "__main__":
         for i in range(loop_count):
             print(f"[RUN {i+1}/{loop_count}]")
 
-            render_preset()
+            render_preset(i)
